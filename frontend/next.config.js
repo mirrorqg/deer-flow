@@ -21,6 +21,18 @@ const config = {
     defaultLocale: "en",
   },
   devIndicators: false,
+  // Allow the dev server's HMR/asset requests when the page is loaded via a
+  // non-localhost origin (e.g. behind an nginx reverse proxy or accessed by
+  // LAN IP). Override with NEXT_PUBLIC_ALLOWED_DEV_ORIGINS (comma-separated
+  // hostnames, no protocol/port) if you need stricter scoping. Has no
+  // effect in production builds.
+  allowedDevOrigins: (
+    process.env.NEXT_PUBLIC_ALLOWED_DEV_ORIGINS ??
+    "7.27.6.236,localhost,127.0.0.1,0.0.0.0"
+  )
+    .split(",")
+    .map((s) => s.trim())
+    .filter(Boolean),
   async rewrites() {
     const rewrites = [];
     const gatewayURL = getInternalServiceURL(

@@ -2,7 +2,7 @@
 
 import { useRouter } from "next/navigation";
 import { useTheme } from "next-themes";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { FlickeringGrid } from "@/components/ui/flickering-grid";
@@ -19,6 +19,13 @@ export default function SetupPage() {
   const { theme, resolvedTheme } = useTheme();
   const [mode, setMode] = useState<SetupMode>("loading");
 
+  // Keep a stable ref to the router so navigation calls inside the effect
+  // below don't depend on the (sometimes unstable) router reference.
+  const routerRef = useRef(router);
+  useEffect(() => {
+    routerRef.current = router;
+  }, [router]);
+
   // --- Shared state ---
   const [email, setEmail] = useState("");
   const [newPassword, setNewPassword] = useState("");
@@ -31,6 +38,11 @@ export default function SetupPage() {
 
   useEffect(() => {
     let cancelled = false;
+    // Use a ref to the router to avoid re-running this effect when the
+    // router instance reference changes (Next.js App Router can return a
+    // new reference on internal updates, which would otherwise cancel the
+    // in-flight fetch below and leave the page stuck in "loading").
+    const nav = routerRef.current;
 
     if (isAuthenticated && user?.needs_setup) {
       setMode("change_password");
@@ -44,21 +56,21 @@ export default function SetupPage() {
             setMode("init_admin");
           } else {
             // System already set up and user is not logged in — go to login
-            router.push("/login");
+            nav.push("/login");
           }
         })
         .catch(() => {
-          if (!cancelled) router.push("/login");
+          if (!cancelled) nav.push("/login");
         });
     } else {
       // Authenticated but needs_setup is false — already set up
-      router.push("/workspace");
+      nav.push("/workspace");
     }
 
     return () => {
       cancelled = true;
     };
-  }, [isAuthenticated, user, router]);
+  }, [isAuthenticated, user]);
 
   // ── Init-admin handler ─────────────────────────────────────────────
   const handleInitAdmin = async (e: React.SubmitEvent) => {

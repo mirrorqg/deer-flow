@@ -7,6 +7,7 @@ import React, {
   useState,
   useCallback,
   useEffect,
+  useMemo,
   type ReactNode,
 } from "react";
 
@@ -122,13 +123,16 @@ export function AuthProvider({ children, initialUser }: AuthProviderProps) {
     };
   }, [user, refreshUser]);
 
-  const value: AuthContextType = {
-    user,
-    isAuthenticated,
-    isLoading,
-    logout,
-    refreshUser,
-  };
+  const value = useMemo<AuthContextType>(
+    () => ({
+      user,
+      isAuthenticated,
+      isLoading,
+      logout,
+      refreshUser,
+    }),
+    [user, isAuthenticated, isLoading, logout, refreshUser],
+  );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }
